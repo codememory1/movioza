@@ -23,6 +23,11 @@ services:
 
     Movioza\MediaProcessing\Domain\Repository\DownloadRepositoryInterface: '@movioza.media_processing.download_repository.doctrine'
 
+    movioza.media_processing.download_analysis_repository.doctrine:
+        class: Movioza\MediaProcessing\Infrastructure\Doctrine\Repository\DoctrineDownloadAnalysisRepository
+
+    Movioza\MediaProcessing\Domain\Repository\DownloadAnalysisRepositoryInterface: '@movioza.media_processing.download_analysis_repository.doctrine'
+
     # Readers
     movioza.media_processing.media_source_reader.doctrine:
         class: Movioza\MediaProcessing\Infrastructure\Doctrine\Reader\DoctrineMediaSourceReader
@@ -37,6 +42,11 @@ services:
             $connection: '@doctrine.dbal.default_connection'
 
     Movioza\MediaProcessing\Application\Reader\DownloadReaderInterface: '@movioza.media_processing.download_reader.doctrine'
+
+    movioza.media_processing.download_file_reader.storage:
+        class: Movioza\MediaProcessing\Infrastructure\Storage\Reader\StorageDownloadFileReader
+
+    Movioza\MediaProcessing\Application\Reader\DownloadFileReaderInterface: '@movioza.media_processing.download_file_reader.storage'
 
     # Controllers
     Movioza\MediaProcessing\Presentation\Http\Controller\:
@@ -58,7 +68,7 @@ services:
 
     Movioza\MediaProcessing\Application\Command\CreateDownload\CreateDownloadHandler:
         arguments:
-            $downloadsDirectory: '%env(MEDIA_PROCESSING_DOWNLOADS_DIRECTORY)%'
+            $storageKey: '%env(enum:Movioza\MediaProcessing\Domain\Enum\StorageKey:MEDIA_PROCESSING_DOWNLOAD_STORAGE_KEY)%'
         tags:
             - { name: messenger.message_handler, bus: command.bus }
 
@@ -74,6 +84,12 @@ services:
         tags:
             - { name: messenger.message_handler, bus: command.bus }
 
+    Movioza\MediaProcessing\Application\Command\AnalyzeDownload\AnalyzeDownloadHandler:
+        arguments:
+            $leaseSeconds: '%env(int:MEDIA_PROCESSING_DOWNLOAD_ANALYSIS_LEASE_SECONDS)%'
+        tags:
+            - { name: messenger.message_handler, bus: command.bus }
+
     # Aria2
     movioza.media_processing.aria2.rpc_client:
         class: Movioza\MediaProcessing\Infrastructure\Download\Aria2\Aria2RpcClient
@@ -85,6 +101,7 @@ services:
         class: Movioza\MediaProcessing\Infrastructure\Download\Aria2\Aria2Downloader
         arguments:
             $rpc: '@movioza.media_processing.aria2.rpc_client'
+            $downloadsDirectory: '%env(ARIA2_DOWNLOADS_DIRECTORY)%'
 
     # Downloader
     Movioza\MediaProcessing\Application\Download\DownloaderInterface: '@movioza.media_processing.downloader.aria2'
@@ -127,6 +144,13 @@ services:
 
     Movioza\MediaProcessing\Domain\StateMachine\DownloadStateMachineInterface: '@movioza.media_processing.download_state_machine.symfony'
 
+    movioza.media_processing.download_analysis_state_machine.symfony:
+        class: Movioza\MediaProcessing\Infrastructure\Workflow\SymfonyDownloadAnalysisWorkflow
+        arguments:
+            $stateMachine: '@state_machine.media_processing_download_analysis'
+
+    Movioza\MediaProcessing\Domain\StateMachine\DownloadAnalysisStateMachineInterface: '@movioza.media_processing.download_analysis_state_machine.symfony'
+
     # Identity
     movioza.media_processing.media_source_id_generator.postgres:
         class: Movioza\MediaProcessing\Infrastructure\Identity\PostgresMediaSourceIDGenerator
@@ -158,3 +182,26 @@ services:
 
     Movioza\MediaProcessing\Application\Media\MediaExistenceCheckerInterface: '@movioza.media_processing.media_existence_checker.catalog'
 
+    # Downloaded File Analyzer
+    movioza.media_processing.downloaded_file_analyzer.symfony_ai:
+        class: Movioza\MediaProcessing\Infrastructure\Analysis\SymfonyAIDownloadedFileAnalyzer
+        arguments:
+            $agent: '@ai.agent.download_analysis'
+
+    Movioza\MediaProcessing\Application\Analysis\DownloadedFileAnalyzerInterface: '@movioza.media_processing.downloaded_file_analyzer.symfony_ai'
+
+    # Storage
+    movioza.media_processing.storage.local_adapter:
+        class: League\Flysystem\Local\LocalFilesystemAdapter
+        arguments:
+            - '%env(MEDIA_PROCESSING_DOWNLOADS_DIRECTORY)%'
+
+    movioza.media_processing.storage.local:
+        class: League\Flysystem\Filesystem
+        arguments:
+            - '@movioza.media_processing.storage.local_adapter'
+
+    Movioza\MediaProcessing\Infrastructure\Storage\StorageRegistry:
+        arguments:
+            $storages:
+                downloads_local: '@movioza.media_processing.storage.local'
