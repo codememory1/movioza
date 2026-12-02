@@ -11,11 +11,11 @@ use Movioza\MediaProcessing\Domain\Enum\DownloadStatus;
 use Movioza\MediaProcessing\Domain\Enum\DownloadTransition;
 use Movioza\MediaProcessing\Domain\Exception\DownloadTransitionNotAllowedException;
 use Movioza\MediaProcessing\Domain\StateMachine\DownloadStateMachineInterface;
-use Movioza\MediaProcessing\Domain\ValueObject\DestinationDirectory;
 use Movioza\MediaProcessing\Domain\ValueObject\DownloadID;
 use Movioza\MediaProcessing\Domain\ValueObject\DownloadSourceID;
 use Movioza\MediaProcessing\Domain\ValueObject\ExternalDownloadID;
 use Movioza\MediaProcessing\Domain\ValueObject\LeaseToken;
+use Movioza\MediaProcessing\Domain\ValueObject\StorageLocation;
 use Movioza\Shared\Domain\Aggregate\AggregateRoot;
 
 /**
@@ -53,7 +53,7 @@ final class Download extends AggregateRoot
     public function __construct(
         private readonly DownloadID $id,
         private readonly DownloadSourceID $downloadSourceId,
-        private readonly DestinationDirectory $destinationDirectory,
+        private readonly StorageLocation $destination,
         private readonly DateTimeImmutable $createdAt
     ) {
     }
@@ -222,6 +222,11 @@ final class Download extends AggregateRoot
         return $this->status === DownloadStatus::DOWNLOADING;
     }
 
+    public function isCompleted(): bool
+    {
+        return $this->status === DownloadStatus::COMPLETED;
+    }
+
     public function isPaused(): bool
     {
         return $this->status === DownloadStatus::PAUSED;
@@ -282,9 +287,9 @@ final class Download extends AggregateRoot
         return $this->downloadSourceId;
     }
 
-    public function getDestinationDirectory(): DestinationDirectory
+    public function getDestinationDirectory(): StorageLocation
     {
-        return $this->destinationDirectory;
+        return $this->destination;
     }
 
     public function getStatus(): DownloadStatus

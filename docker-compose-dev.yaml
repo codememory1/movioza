@@ -28,6 +28,7 @@ services:
       - ${API_PATH}:${API_WORKDIR}
       - ${API_PHP_INI}:/usr/local/etc/php/conf.d/php.ini
       - ${API_WWW_CONFIG}:/usr/local/etc/php-fpm.d/www.conf
+      - ${ARIA2_DOWNLOADS_VOLUMES}:/downloads:ro
     depends_on:
       - postgres
     networks:

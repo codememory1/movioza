@@ -5,8 +5,8 @@ declare(strict_types = 1);
 namespace Movioza\MediaProcessing\Application\Download;
 
 use Movioza\MediaProcessing\Domain\Enum\DownloadSourceType;
-use Movioza\MediaProcessing\Domain\ValueObject\DestinationDirectory;
 use Movioza\MediaProcessing\Domain\ValueObject\ExternalDownloadID;
+use Movioza\MediaProcessing\Domain\ValueObject\StorageLocation;
 
 readonly class DownloadRequest
 {
@@ -14,7 +14,7 @@ readonly class DownloadRequest
         public ExternalDownloadID $externalDownloadId,
         public DownloadSourceType $sourceType,
         public string $source,
-        public DestinationDirectory $destinationDirectory
+        public StorageLocation $destination
     ) {
     }
 }
