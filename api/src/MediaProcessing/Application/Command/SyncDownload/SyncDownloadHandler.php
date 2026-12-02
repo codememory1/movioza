@@ -177,6 +177,6 @@ final readonly class SyncDownloadHandler implements CommandHandlerInterface
     private function getDownloadForUpdate(DownloadID $downloadId): Download
     {
         return $this->downloadRepository->findByIdForUpdate($downloadId)
-            ?? throw new DownloadNotFoundException($downloadId);
+            ?? throw new DownloadNotFoundException($downloadId->getValue());
     }
 }

@@ -9,11 +9,8 @@ use Movioza\Shared\Application\Exception\ApplicationException;
 
 final class DownloadNotFoundException extends ApplicationException
 {
-    public function __construct(DownloadID $downloadId)
+    public function __construct(int $downloadId)
     {
-        parent::__construct(sprintf(
-            'Download "%s" was not found.',
-            $downloadId->getValue()
-        ));
+        parent::__construct(sprintf('Download "%s" was not found.', $downloadId));
     }
 }

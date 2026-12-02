@@ -27,7 +27,7 @@ final readonly class RecoverDownloadStartHandler implements CommandHandlerInterf
             $download = $this->downloadRepository->findByIdForUpdate($command->downloadId);
 
             if ($download === null) {
-                throw new DownloadNotFoundException($command->downloadId);
+                throw new DownloadNotFoundException($command->downloadId->getValue());
             }
 
             $now = $this->clock->now();
