@@ -28,16 +28,16 @@ final readonly class CreateDownloadHandler implements CommandHandlerInterface
     public function __invoke(CreateDownloadCommand $command): void
     {
         $this->tm->transactional(function () use ($command) {
-            $mediaSource = $this->mediaSourceRepository->findByDownloadSourceId($command->downloadSourceId);
+            $mediaSource = $this->mediaSourceRepository->findByDownloadSourceIdForUpdate($command->downloadSourceId);
 
             if ($mediaSource === null) {
                 throw new DownloadSourceNotFoundException($command->downloadSourceId);
             }
 
-            $downloadSource = $mediaSource->findDownloadSourceById($command->downloadSourceId);
-
-            if ($downloadSource === null) {
-                throw new DownloadSourceNotFoundException($command->downloadSourceId);
+            // The locked join confirms source existence without relying on a cached collection.
+            // Keep the owner locked until the existence check and insert are committed.
+            if ($this->downloadRepository->existsByDownloadSourceId($command->downloadSourceId)) {
+                return;
             }
 
             $this->downloadRepository->save(new Download(
