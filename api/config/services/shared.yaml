@@ -217,6 +217,9 @@ services:
 
     Movioza\Shared\Application\Transaction\TransactionManagerInterface: '@movioza.shared.transaction_manager.doctrine'
 
+    # UnitOfWork
+    Movioza\Shared\Infrastructure\Doctrine\UnitOfWork\ManagedEntityDetacher: ~
+
     # Serializer
     Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer:
         tags:
