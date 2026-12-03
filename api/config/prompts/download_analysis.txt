@@ -1,0 +1,14 @@
+Return one result entry for every supplied file.
+
+For each entry:
+- path: the exact relative path supplied in the input;
+- season_number: the identified season number, or null;
+- episode_numbers: the identified episode numbers, or an empty array;
+- decision: matched, ignored, or unresolved.
+
+Use matched when the file belongs to the provided movie or identified episodes.
+Use ignored for extras and unrelated files.
+Use unresolved when the available information is insufficient.
+For movies, season_number must be null and episode_numbers must be empty.
+For ignored or unresolved files, season_number must be null
+and episode_numbers must be empty.

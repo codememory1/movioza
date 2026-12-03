@@ -1,0 +1,27 @@
+framework:
+    workflows:
+        media_processing_download_analysis:
+            type: state_machine
+
+            supports:
+                - Movioza\MediaProcessing\Infrastructure\Workflow\DownloadAnalysisWorkflowState
+
+            marking_store:
+                type: method
+                property: status
+
+            initial_marking: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::PENDING
+            places: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus
+
+            transitions:
+                !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisTransition::START->value:
+                    from: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::PENDING
+                    to: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::PROCESSING
+
+                !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisTransition::COMPLETE->value:
+                    from: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::PROCESSING
+                    to: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::COMPLETED
+
+                !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisTransition::FAIL->value:
+                    from: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::PROCESSING
+                    to: !php/enum Movioza\MediaProcessing\Domain\Enum\DownloadAnalysisStatus::FAILED
