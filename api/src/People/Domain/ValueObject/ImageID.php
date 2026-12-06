@@ -4,8 +4,8 @@ declare(strict_types = 1);
 
 namespace Movioza\People\Domain\ValueObject;
 
-use Movioza\Shared\Domain\ValueObject\StringID;
+use Movioza\Shared\Domain\ValueObject\Uuid;
 
-final class ImageID extends StringID
+final class ImageID extends Uuid
 {
 }
