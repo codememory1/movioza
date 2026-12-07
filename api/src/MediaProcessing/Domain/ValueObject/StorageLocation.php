@@ -27,6 +27,10 @@ final readonly class StorageLocation implements ValueObjectInterface
             ));
         }
 
+        if (preg_match('/\p{Cc}/u', $this->storagePath) === 1) {
+            throw new InvalidValueObjectException('Storage path cannot contain control characters.');
+        }
+
         foreach (explode('/', rtrim($this->storagePath, '/')) as $segment) {
             if ($segment === '' || $segment === '.' || $segment === '..') {
                 throw new InvalidValueObjectException('Storage path must not contain empty, "." or ".." segments.');
