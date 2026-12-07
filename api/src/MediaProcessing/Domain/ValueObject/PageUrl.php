@@ -9,6 +9,8 @@ use Movioza\Shared\Domain\ValueObject\ValueObjectInterface;
 
 readonly class PageUrl implements ValueObjectInterface
 {
+    public const int MAX_LENGTH = 1024;
+
     public function __construct(
         private string $url
     ) {
@@ -17,11 +19,14 @@ readonly class PageUrl implements ValueObjectInterface
         }
 
         if (filter_var($url, FILTER_VALIDATE_URL) === false) {
-            throw new InvalidValueObjectException('Tracker page URL must be a valid URL.');
+            throw new InvalidValueObjectException('Page URL must be a valid URL.');
         }
 
-        if (mb_strlen($url) > 1024) {
-            throw new InvalidValueObjectException('Tracker page URL cannot be longer than 1024 characters.');
+        if (mb_strlen($url) > self::MAX_LENGTH) {
+            throw new InvalidValueObjectException(sprintf(
+                'Page URL cannot be longer than %s characters.',
+                self::MAX_LENGTH
+            ));
         }
     }
 
