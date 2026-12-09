@@ -14,7 +14,7 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use UnexpectedValueException;
 
-final readonly class Aria2RpcClient
+readonly class Aria2RpcClient
 {
     public function __construct(
         private HttpClientInterface $client,
