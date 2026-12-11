@@ -59,81 +59,105 @@ final readonly class RutorParser implements TrackerParserInterface
      */
     public function parse(PageUrl $pageUrl): ParsedDownloadSource
     {
-        $magnetLink = $this->getMagnetLink($pageUrl->getValue());
+        $content = $this->request($pageUrl->getValue());
+        $magnetLink = $this->getMagnetLink($content);
 
         if ($magnetLink !== null) {
             return new ParsedDownloadSource(DownloadSourceType::MAGNET, $magnetLink);
         }
 
-        $torrentFile = $this->downloadTorrentFile($pageUrl->getValue());
+        $linkToDownloadTorrentFile = $this->getDownloadLinkForTorrentFile($content);
 
-        if ($torrentFile !== null) {
-            return new ParsedDownloadSource(DownloadSourceType::TORRENT, $torrentFile);
+        if ($linkToDownloadTorrentFile !== null) {
+            $torrentFile = $this->downloadTorrentFile($linkToDownloadTorrentFile);
+
+            if ($torrentFile !== null) {
+                return new ParsedDownloadSource(DownloadSourceType::TORRENT, $torrentFile);
+            }
         }
 
         throw new TrackerParsingFailedException('Tracker page contains no supported download source.');
     }
 
     /**
-     * @throws RedirectionExceptionInterface
-     * @throws ClientExceptionInterface
      * @throws TransportExceptionInterface
      * @throws ServerExceptionInterface
+     * @throws RedirectionExceptionInterface
+     * @throws ClientExceptionInterface
      */
-    private function downloadTorrentFile(string $url): ?string
+    private function request(string $url): string
     {
-        $links = $this->getDownloadLinksFromUrl($url);
+        return $this->client->request(Request::METHOD_GET, $url)->getContent();
+    }
 
-        if ($links->count() < 2) {
+    /**
+     * @throws TransportExceptionInterface
+     * @throws ServerExceptionInterface
+     * @throws RedirectionExceptionInterface
+     * @throws ClientExceptionInterface
+     */
+    private function getMagnetLink(string $content): ?string
+    {
+        $crawler = new Crawler($content);
+        $links = $crawler->filter('#download a');
+
+        if ($links->count() <= 0) {
             return null;
         }
 
-        $downloadUrl = sprintf('https:%s', $links->eq(1)->attr('href'));
-        $content = $this->client->request(Request::METHOD_GET, $downloadUrl)->getContent();
+        for ($i = 0; $i < $links->count(); $i++) {
+            $href = $links->eq($i)->attr('href');
 
-        return $this->torrentFileStorage->save($content);
+            if ($href !== null && $this->isMagnetLink($href)) {
+                return $href;
+            }
+        }
+
+        return null;
     }
 
-    /**
-     * @throws TransportExceptionInterface
-     * @throws ServerExceptionInterface
-     * @throws RedirectionExceptionInterface
-     * @throws ClientExceptionInterface
-     */
-    private function getMagnetLink(string $url): ?string
+    private function getDownloadLinkForTorrentFile(string $content): ?string
     {
-        $links = $this->getDownloadLinksFromUrl($url);
+        $crawler = new Crawler($content);
+        $links = $crawler->filter('#download a');
 
-        if ($links->count() < 1) {
+        if ($links->count() <= 0) {
             return null;
         }
 
-        return $links->eq(0)->attr('href');
+        for ($i = 0; $i < $links->count(); $i++) {
+            $href = $links->eq($i)->attr('href');
+
+            if ($this->isLinkToDownloadTorrentFile($href)) {
+                return sprintf('https:%s', $href);
+            }
+        }
+
+        return null;
     }
 
     /**
-     * @throws TransportExceptionInterface
-     * @throws ServerExceptionInterface
-     * @throws RedirectionExceptionInterface
      * @throws ClientExceptionInterface
+     * @throws RedirectionExceptionInterface
+     * @throws ServerExceptionInterface
+     * @throws TransportExceptionInterface
      */
-    private function getDownloadLinksFromUrl(string $url): Crawler
+    private function downloadTorrentFile(string $downloadLink): ?string
     {
-        $content = $this->client->request(Request::METHOD_GET, $url)->getContent();
+        $downloadContent = $this->client
+            ->request(Request::METHOD_GET, $downloadLink)
+            ->getContent();
 
-        return $this->getDownloadLinks($content);
+        return $this->torrentFileStorage->save($downloadContent);
     }
 
-    /**
-     * @throws RedirectionExceptionInterface
-     * @throws ClientExceptionInterface
-     * @throws TransportExceptionInterface
-     * @throws ServerExceptionInterface
-     */
-    private function getDownloadLinks(string $html): Crawler
+    private function isMagnetLink(string $href): bool
     {
-        $crawler = new Crawler($html);
+        return str_starts_with($href, 'magnet:?');
+    }
 
-        return $crawler->filter('#download a');
+    private function isLinkToDownloadTorrentFile(string $href): bool
+    {
+        return preg_match('/^\/\/.*download\/\d+$/', $href) === 1;
     }
 }
