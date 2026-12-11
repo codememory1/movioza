@@ -6,6 +6,7 @@ namespace Movioza\MediaProcessing\Infrastructure\Download\Aria2;
 
 use Random\RandomException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
@@ -18,6 +19,7 @@ readonly class Aria2RpcClient
 {
     public function __construct(
         private HttpClientInterface $client,
+        private RpcRequestIdGeneratorInterface $requestIdGenerator,
         private string $endpoint,
         private string $secret
     ) {
@@ -34,7 +36,7 @@ readonly class Aria2RpcClient
      * @throws DecodingExceptionInterface
      * @throws ClientExceptionInterface
      */
-    public function addUri(array $uris, array $options = []): string
+    public function addUri(array $uris, array $options = []): mixed
     {
         return $this->request('aria2.addUri', [
             $uris,
@@ -56,7 +58,7 @@ readonly class Aria2RpcClient
      * @throws DecodingExceptionInterface
      * @throws ClientExceptionInterface
      */
-    public function addTorrent(string $torrent, array $options = []): string
+    public function addTorrent(string $torrent, array $options = []): mixed
     {
         $content = @file_get_contents($torrent);
 
@@ -123,9 +125,8 @@ readonly class Aria2RpcClient
             array_unshift($params, sprintf('token:%s', $this->secret));
         }
 
-        $requestId = bin2hex(random_bytes(8));
-
-        $response = $this->client->request('POST', $this->endpoint, [
+        $requestId = $this->requestIdGenerator->generate();
+        $response = $this->client->request(Request::METHOD_POST, $this->endpoint, [
             'json' => [
                 'jsonrpc' => '2.0',
                 'id' => $requestId,

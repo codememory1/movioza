@@ -91,9 +91,13 @@ services:
             - { name: messenger.message_handler, bus: command.bus }
 
     # Aria2
+    movioza.media_processing.aria2.random_rpc_request_id_generator:
+        class: Movioza\MediaProcessing\Infrastructure\Download\Aria2\RandomRpcRequestIdGenerator
+
     movioza.media_processing.aria2.rpc_client:
         class: Movioza\MediaProcessing\Infrastructure\Download\Aria2\Aria2RpcClient
         arguments:
+            $requestIdGenerator: '@movioza.media_processing.aria2.random_rpc_request_id_generator'
             $endpoint: '%env(ARIA2_ENDPOINT)%'
             $secret: '%env(ARIA2_SECRET)%'
 
