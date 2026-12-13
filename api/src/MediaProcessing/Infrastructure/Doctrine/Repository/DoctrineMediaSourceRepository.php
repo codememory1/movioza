@@ -7,7 +7,6 @@ namespace Movioza\MediaProcessing\Infrastructure\Doctrine\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
 use Movioza\MediaProcessing\Domain\Entity\MediaSource;
@@ -28,29 +27,22 @@ final class DoctrineMediaSourceRepository extends ServiceEntityRepository implem
         parent::__construct($registry, MediaSource::class);
     }
 
-    public function findByIDForUpdateSkipLocked(MediaSourceID $id): ?MediaSource
+    public function findByIDForUpdate(MediaSourceID $id): ?MediaSource
     {
-        $em = $this->getEntityManager();
-
-        if (!$em->getConnection()->isTransactionActive()) {
+        if (!$this->getEntityManager()->getConnection()->isTransactionActive()) {
             throw new LogicException('An active transaction is required to lock a media source.');
         }
 
-        $rsm = new ResultSetMappingBuilder($em);
+        $this->managedEntityDetacher->detachIfManaged(MediaSource::class, [
+            'id' => $id->getValue()
+        ]);
 
-        $rsm->addRootEntityFromClassMetadata(MediaSource::class, 'ms');
-
-        $selectClause = $rsm->generateSelectClause();
-        $sql = <<<SQL
-        SELECT $selectClause
-        FROM media_sources ms
-        WHERE ms.id = :id
-        FOR UPDATE SKIP LOCKED
-        SQL;
-
-        return $em
-            ->createNativeQuery($sql, $rsm)
-            ->setParameter('id', $id)
+        return $this
+            ->createQueryBuilder('ms')
+            ->where('ms.id = :id')
+            ->setParameter('id', $id->getValue())
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getOneOrNullResult();
     }
 
@@ -84,9 +76,7 @@ final class DoctrineMediaSourceRepository extends ServiceEntityRepository implem
         $qb = $this->createQueryBuilder('ms');
 
         $qb->innerJoin('ms.downloadSources', 'ds');
-        $qb->where(
-            $qb->expr()->eq('ds.id', ':download_source_id')
-        );
+        $qb->where('ds.id = :download_source_id');
 
         $qb->setParameter('download_source_id', $downloadSourceId->getValue());
 

@@ -10,7 +10,7 @@ use Movioza\MediaProcessing\Domain\ValueObject\MediaSourceID;
 
 interface MediaSourceRepositoryInterface
 {
-    public function findByIDForUpdateSkipLocked(MediaSourceID $id): ?MediaSource;
+    public function findByIDForUpdate(MediaSourceID $id): ?MediaSource;
 
     /**
      * Locks the owning media source until the transaction ends.

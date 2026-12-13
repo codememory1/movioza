@@ -78,7 +78,7 @@ final readonly class ResolveMediaSourceCommandHandler implements CommandHandlerI
     private function claim(MediaSourceID $id): ?MediaSource
     {
         return $this->tm->transactional(function () use ($id) {
-            $mediaSource = $this->mediaSourceRepository->findByIDForUpdateSkipLocked($id);
+            $mediaSource = $this->mediaSourceRepository->findByIDForUpdate($id);
 
             if ($mediaSource === null) {
                 return null;
