@@ -8,7 +8,7 @@ use Movioza\Shared\Application\Bus\Query\QueryHandlerInterface;
 use Movioza\Shared\Application\Reader\CountryReaderInterface;
 use Movioza\Shared\Application\ReadModel\CountryView;
 
-final readonly class ListCountriesQueryHandler implements QueryHandlerInterface
+final readonly class ListCountriesHandler implements QueryHandlerInterface
 {
     public function __construct(
         private CountryReaderInterface $countryReader
