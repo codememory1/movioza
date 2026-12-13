@@ -94,7 +94,7 @@ final readonly class StartDownloadHandler implements CommandHandlerInterface
                 $externalId,
                 $downloadSource->getType(),
                 $downloadSource->getSource(),
-                $download->getDestinationDirectory()
+                $download->getDestination()
             );
         });
     }

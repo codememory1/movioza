@@ -45,7 +45,7 @@ final class Download extends AggregateRoot
 
     private ?DateTimeImmutable $canceledAt = null;
 
-    private DateTimeImmutable $updatedAt;
+    private ?DateTimeImmutable $updatedAt = null;
 
     /**
      * Creates a pending download for the specified source and destination.
@@ -287,7 +287,7 @@ final class Download extends AggregateRoot
         return $this->downloadSourceId;
     }
 
-    public function getDestinationDirectory(): StorageLocation
+    public function getDestination(): StorageLocation
     {
         return $this->destination;
     }
@@ -352,7 +352,7 @@ final class Download extends AggregateRoot
         return $this->canceledAt;
     }
 
-    public function getUpdatedAt(): DateTimeImmutable
+    public function getUpdatedAt(): ?DateTimeImmutable
     {
         return $this->updatedAt;
     }
