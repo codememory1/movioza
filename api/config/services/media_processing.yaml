@@ -180,6 +180,11 @@ services:
 
     Movioza\MediaProcessing\Application\Identity\DownloadIDGeneratorInterface: '@movioza.media_processing.download_id_generator.postgres'
 
+    movioza.media_processing.lease_token_generator.random:
+        class: Movioza\MediaProcessing\Infrastructure\Identity\RandomLeaseTokenGenerator
+
+    Movioza\MediaProcessing\Application\Identity\LeaseTokenGeneratorInterface: '@movioza.media_processing.lease_token_generator.random'
+
     # Media
     movioza.media_processing.media_existence_checker.catalog:
         class: Movioza\MediaProcessing\Infrastructure\Integration\Catalog\CatalogMediaExistenceChecker
