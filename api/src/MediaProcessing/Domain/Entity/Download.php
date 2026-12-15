@@ -89,10 +89,8 @@ final class Download extends AggregateRoot
      *
      * @throws DownloadTransitionNotAllowedException
      */
-    public function applyStartDownloading(
-        DateTimeImmutable $changedAt,
-        DownloadStateMachineInterface $stateMachine
-    ): void {
+    public function applyStartDownloading(DateTimeImmutable $changedAt, DownloadStateMachineInterface $stateMachine): void
+    {
         $this->applyTransition(
             DownloadTransition::START_DOWNLOADING,
             $changedAt,
@@ -108,10 +106,8 @@ final class Download extends AggregateRoot
      *
      * @throws DownloadTransitionNotAllowedException
      */
-    public function applyPause(
-        DateTimeImmutable $changedAt,
-        DownloadStateMachineInterface $stateMachine
-    ): void {
+    public function applyPause(DateTimeImmutable $changedAt, DownloadStateMachineInterface $stateMachine): void
+    {
         $this->applyTransition(
             DownloadTransition::PAUSE,
             $changedAt,
@@ -124,10 +120,8 @@ final class Download extends AggregateRoot
     /**
      * @throws DownloadTransitionNotAllowedException
      */
-    public function applyResume(
-        DateTimeImmutable $changedAt,
-        DownloadStateMachineInterface $stateMachine
-    ): void {
+    public function applyResume(DateTimeImmutable $changedAt, DownloadStateMachineInterface $stateMachine): void
+    {
         $this->applyTransition(
             DownloadTransition::RESUME,
             $changedAt,
@@ -140,10 +134,8 @@ final class Download extends AggregateRoot
      *
      * @throws DownloadTransitionNotAllowedException
      */
-    public function applyComplete(
-        DateTimeImmutable $changedAt,
-        DownloadStateMachineInterface $stateMachine
-    ): void {
+    public function applyComplete(DateTimeImmutable $changedAt, DownloadStateMachineInterface $stateMachine): void
+    {
         $this->applyTransition(
             DownloadTransition::COMPLETE,
             $changedAt,
@@ -178,10 +170,8 @@ final class Download extends AggregateRoot
      *
      * @throws DownloadTransitionNotAllowedException
      */
-    public function applyCancel(
-        DateTimeImmutable $changedAt,
-        DownloadStateMachineInterface $stateMachine
-    ): void {
+    public function applyCancel(DateTimeImmutable $changedAt, DownloadStateMachineInterface $stateMachine): void
+    {
         $this->applyTransition(
             DownloadTransition::CANCEL,
             $changedAt,
@@ -194,10 +184,8 @@ final class Download extends AggregateRoot
     /**
      * @throws DownloadTransitionNotAllowedException
      */
-    public function applyRequeue(
-        DateTimeImmutable $changedAt,
-        DownloadStateMachineInterface $stateMachine
-    ): void {
+    public function applyRequeue(DateTimeImmutable $changedAt, DownloadStateMachineInterface $stateMachine): void
+    {
         $this->applyTransition(
             DownloadTransition::REQUEUE,
             $changedAt,
