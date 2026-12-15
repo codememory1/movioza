@@ -9,6 +9,7 @@ use Movioza\MediaProcessing\Application\Download\DownloaderInterface;
 use Movioza\MediaProcessing\Application\Download\DownloadRequest;
 use Movioza\MediaProcessing\Application\Exception\DownloadNotFoundException;
 use Movioza\MediaProcessing\Application\Exception\DownloadSourceNotFoundException;
+use Movioza\MediaProcessing\Application\Identity\LeaseTokenGeneratorInterface;
 use Movioza\MediaProcessing\Domain\Entity\Download;
 use Movioza\MediaProcessing\Domain\Repository\DownloadRepositoryInterface;
 use Movioza\MediaProcessing\Domain\Repository\MediaSourceRepositoryInterface;
@@ -18,27 +19,24 @@ use Movioza\MediaProcessing\Domain\ValueObject\LeaseToken;
 use Movioza\Shared\Application\Bus\Command\CommandHandlerInterface;
 use Movioza\Shared\Application\Clock\ClockInterface;
 use Movioza\Shared\Application\Transaction\TransactionManagerInterface;
-use Random\RandomException;
 
 final readonly class StartDownloadHandler implements CommandHandlerInterface
 {
     public function __construct(
+        private LeaseTokenGeneratorInterface $leaseTokenGenerator,
         private TransactionManagerInterface $tm,
         private DownloadRepositoryInterface $downloadRepository,
         private MediaSourceRepositoryInterface $mediaSourceRepository,
         private DownloaderInterface $downloader,
         private ClockInterface $clock,
-        private DownloadStateMachineInterface $stateMachine,
+        private DownloadStateMachineInterface $downloadStateMachine,
         private int $startTimeoutSeconds
     ) {
     }
 
-    /**
-     * @throws RandomException When a secure random identifier cannot be generated.
-     */
     public function __invoke(StartDownloadCommand $command): void
     {
-        $leaseToken = new LeaseToken(bin2hex(random_bytes(16)));
+        $leaseToken = $this->leaseTokenGenerator->generate();
         $request = $this->prepareStart($command->downloadId, $leaseToken);
 
         if ($request === null) {
@@ -56,10 +54,8 @@ final readonly class StartDownloadHandler implements CommandHandlerInterface
      *
      * Returns null when the download is no longer pending.
      */
-    private function prepareStart(
-        DownloadID $downloadId,
-        LeaseToken $leaseToken
-    ): ?DownloadRequest {
+    private function prepareStart(DownloadID $downloadId, LeaseToken $leaseToken): ?DownloadRequest
+    {
         return $this->tm->transactional(function () use ($downloadId, $leaseToken): ?DownloadRequest {
             $download = $this->getDownloadForUpdate($downloadId);
 
@@ -85,7 +81,7 @@ final readonly class StartDownloadHandler implements CommandHandlerInterface
                 $leaseToken,
                 $leaseExpiresAt,
                 $now,
-                $this->stateMachine
+                $this->downloadStateMachine
             );
 
             $this->downloadRepository->save($download);
@@ -94,7 +90,7 @@ final readonly class StartDownloadHandler implements CommandHandlerInterface
                 $externalId,
                 $downloadSource->getType(),
                 $downloadSource->getSource(),
-                $download->getDestinationDirectory()
+                $download->getDestination()
             );
         });
     }
@@ -117,7 +113,7 @@ final readonly class StartDownloadHandler implements CommandHandlerInterface
 
             $download->applyStartDownloading(
                 $this->clock->now(),
-                $this->stateMachine
+                $this->downloadStateMachine
             );
 
             $this->downloadRepository->save($download);

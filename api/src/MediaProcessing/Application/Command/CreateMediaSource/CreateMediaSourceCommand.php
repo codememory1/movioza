@@ -12,8 +12,8 @@ use Movioza\Shared\Application\Bus\Command\CommandInterface;
 final class CreateMediaSourceCommand implements CommandInterface
 {
     public function __construct(
-        public MediaSourceID $ID,
-        public MediaID $mediaID,
+        public MediaSourceID $id,
+        public MediaID $mediaId,
         public PageUrl $pageUrl
     ) {
     }

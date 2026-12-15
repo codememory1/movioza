@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Movioza\MediaProcessing\Application\Tracker;
 
 use Movioza\MediaProcessing\Domain\Enum\DownloadSourceType;
+use Movioza\MediaProcessing\Domain\Enum\StorageKey;
 
 /**
  * Download source obtained from a tracker page.

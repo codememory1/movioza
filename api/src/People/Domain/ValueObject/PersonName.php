@@ -18,6 +18,14 @@ final class PersonName implements ValueObjectInterface
             throw new InvalidValueObjectException('Person name cannot be empty.');
         }
 
+        if (!mb_check_encoding($this->name, 'UTF-8')) {
+            throw new InvalidValueObjectException('Person name can only contain UTF-8 characters.');
+        }
+
+        if (preg_match('/\p{Cc}/u', $this->name) === 1) {
+            throw new InvalidValueObjectException('Person name cannot contain control characters.');
+        }
+
         if (mb_strlen($name, 'UTF-8') > self::MAX_LENGTH) {
             throw new InvalidValueObjectException(sprintf('Person name cannot exceed %d characters.', self::MAX_LENGTH));
         }

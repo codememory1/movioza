@@ -10,6 +10,7 @@ use Movioza\MediaProcessing\Application\Media\MediaExistenceCheckerInterface;
 use Movioza\MediaProcessing\Domain\Entity\MediaSource;
 use Movioza\MediaProcessing\Domain\Repository\MediaSourceRepositoryInterface;
 use Movioza\Shared\Application\Bus\Command\CommandHandlerInterface;
+use Movioza\Shared\Application\Clock\ClockInterface;
 use Movioza\Shared\Application\Transaction\TransactionManagerInterface;
 
 final readonly class CreateMediaSourceCommandHandler implements CommandHandlerInterface
@@ -17,7 +18,8 @@ final readonly class CreateMediaSourceCommandHandler implements CommandHandlerIn
     public function __construct(
         private MediaSourceRepositoryInterface $mediaSourceRepository,
         private MediaExistenceCheckerInterface $mediaExistenceChecker,
-        private TransactionManagerInterface $tm
+        private TransactionManagerInterface $tm,
+        private ClockInterface $clock
     ) {
     }
 
@@ -28,15 +30,15 @@ final readonly class CreateMediaSourceCommandHandler implements CommandHandlerIn
      */
     public function __invoke(CreateMediaSourceCommand $command): void
     {
-        if (!$this->mediaExistenceChecker->exists($command->mediaID->getValue())) {
-            throw new ReferencedMediaNotFoundException($command->mediaID->getValue());
+        if (!$this->mediaExistenceChecker->exists($command->mediaId->getValue())) {
+            throw new ReferencedMediaNotFoundException($command->mediaId->getValue());
         }
 
         $mediaSource = new MediaSource(
-            $command->ID,
-            $command->mediaID,
+            $command->id,
+            $command->mediaId,
             $command->pageUrl,
-            new DateTimeImmutable()
+            $this->clock->now()
         );
 
         $this->tm->transactional(function() use ($mediaSource) {

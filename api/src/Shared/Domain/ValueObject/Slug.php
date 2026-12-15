@@ -16,11 +16,11 @@ final readonly class Slug implements ValueObjectInterface
         }
 
         if (strlen($slug) > 280) {
-            throw new InvalidValueObjectException('Media slug must not exceed 280 characters.');
+            throw new InvalidValueObjectException('Slug must not exceed 280 characters.');
         }
 
         if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) !== 1) {
-            throw new InvalidValueObjectException('Media slug must contain lowercase Latin letters, digits and single hyphens between parts.');
+            throw new InvalidValueObjectException('Slug must contain lowercase Latin letters, digits and single hyphens between parts.');
         }
     }
 

@@ -12,6 +12,10 @@ final readonly class Emoji implements ValueObjectInterface
     public function __construct(
         private string $emoji
     ) {
+        if (trim($this->emoji) === '') {
+            throw new InvalidValueObjectException('Emoji cannot be empty.');
+        }
+
         if (mb_strlen($this->emoji, 'UTF-8') > 32) {
             throw new InvalidValueObjectException('Emoji cannot be longer than 32 characters.');
         }

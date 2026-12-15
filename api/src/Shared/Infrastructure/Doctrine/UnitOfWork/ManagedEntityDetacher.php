@@ -6,7 +6,7 @@ namespace Movioza\Shared\Infrastructure\Doctrine\UnitOfWork;
 
 use Doctrine\ORM\EntityManagerInterface;
 
-final readonly class ManagedEntityDetacher
+readonly class ManagedEntityDetacher
 {
     public function __construct(
         private EntityManagerInterface $em
