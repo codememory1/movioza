@@ -231,6 +231,14 @@ final class Download extends AggregateRoot
     }
 
     /**
+     * Checks whether a download can be synchronized
+     */
+    public function canSync(): bool
+    {
+        return $this->isDownloading() || $this->isPaused();
+    }
+
+    /**
      * Acquires an available or expired lease.
      */
     public function tryAcquireLease(

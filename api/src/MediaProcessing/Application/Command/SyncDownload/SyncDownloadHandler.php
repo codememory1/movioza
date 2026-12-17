@@ -11,6 +11,7 @@ use Movioza\MediaProcessing\Application\Download\DownloaderInterface;
 use Movioza\MediaProcessing\Application\Download\DownloadSnapshot;
 use Movioza\MediaProcessing\Application\Download\DownloadState;
 use Movioza\MediaProcessing\Application\Exception\DownloadNotFoundException;
+use Movioza\MediaProcessing\Application\Identity\LeaseTokenGeneratorInterface;
 use Movioza\MediaProcessing\Domain\Entity\Download;
 use Movioza\MediaProcessing\Domain\Repository\DownloadRepositoryInterface;
 use Movioza\MediaProcessing\Domain\StateMachine\DownloadStateMachineInterface;
@@ -20,26 +21,23 @@ use Movioza\MediaProcessing\Domain\ValueObject\LeaseToken;
 use Movioza\Shared\Application\Bus\Command\CommandHandlerInterface;
 use Movioza\Shared\Application\Clock\ClockInterface;
 use Movioza\Shared\Application\Transaction\TransactionManagerInterface;
-use Random\RandomException;
 
 final readonly class SyncDownloadHandler implements CommandHandlerInterface
 {
     public function __construct(
+        private LeaseTokenGeneratorInterface $leaseTokenGenerator,
         private TransactionManagerInterface $tm,
         private DownloadRepositoryInterface $downloadRepository,
         private DownloaderInterface $downloader,
         private ClockInterface $clock,
-        private DownloadStateMachineInterface $stateMachine,
+        private DownloadStateMachineInterface $downloadStateMachine,
         private int $syncTimeoutSeconds
     ) {
     }
 
-    /**
-     * @throws RandomException When a secure lease token cannot be generated.
-     */
     public function __invoke(SyncDownloadCommand $command): void
     {
-        $leaseToken = new LeaseToken(bin2hex(random_bytes(16)));
+        $leaseToken = $this->leaseTokenGenerator->generate();
         $externalDownloadId = $this->claim($command->downloadId, $leaseToken);
 
         if ($externalDownloadId === null) {
@@ -60,7 +58,7 @@ final readonly class SyncDownloadHandler implements CommandHandlerInterface
         return $this->tm->transactional(function () use ($downloadId, $leaseToken): ?ExternalDownloadID {
             $download = $this->getDownloadForUpdate($downloadId);
 
-            if (!$this->canSync($download)) {
+            if (!$download->canSync()) {
                 return null;
             }
 
@@ -125,29 +123,29 @@ final readonly class SyncDownloadHandler implements CommandHandlerInterface
             case DownloadState::DOWNLOADING:
                 // A pending backend task has already been submitted.
                 if ($download->isPaused()) {
-                    $download->applyResume($changedAt, $this->stateMachine);
+                    $download->applyResume($changedAt, $this->downloadStateMachine);
                 }
 
                 return;
             case DownloadState::PAUSED:
                 if ($download->isDownloading()) {
-                    $download->applyPause($changedAt, $this->stateMachine);
+                    $download->applyPause($changedAt, $this->downloadStateMachine);
                 }
 
                 return;
             case DownloadState::COMPLETED:
-                $download->applyComplete($changedAt, $this->stateMachine);
+                $download->applyComplete($changedAt, $this->downloadStateMachine);
 
                 return;
             case DownloadState::CANCELED:
-                $download->applyCancel($changedAt, $this->stateMachine);
+                $download->applyCancel($changedAt, $this->downloadStateMachine);
 
                 return;
             case DownloadState::FAILED:
                 $download->applyFail(
                     $snapshot->errorMessage ?? 'The downloader reported a failure.',
                     $changedAt,
-                    $this->stateMachine
+                    $this->downloadStateMachine
                 );
 
                 return;
@@ -161,14 +159,9 @@ final readonly class SyncDownloadHandler implements CommandHandlerInterface
 
     private function canApplyStatus(Download $download, ExternalDownloadID $externalId): bool
     {
-        return $this->canSync($download)
+        return $download->canSync()
             && $download->getDownloader() === $this->downloader->getKey()
             && $download->getExternalDownloadId()?->getValue() === $externalId->getValue();
-    }
-
-    private function canSync(Download $download): bool
-    {
-        return $download->isDownloading() || $download->isPaused();
     }
 
     /**

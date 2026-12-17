@@ -17,7 +17,7 @@ final readonly class RecoverDownloadStartHandler implements CommandHandlerInterf
         private TransactionManagerInterface $tm,
         private DownloadRepositoryInterface $downloadRepository,
         private ClockInterface $clock,
-        private DownloadStateMachineInterface $stateMachine
+        private DownloadStateMachineInterface $downloadStateMachine
     ) {
     }
 
@@ -36,7 +36,7 @@ final readonly class RecoverDownloadStartHandler implements CommandHandlerInterf
                 return;
             }
 
-            $download->applyRequeue($now, $this->stateMachine);
+            $download->applyRequeue($now, $this->downloadStateMachine);
 
             $this->downloadRepository->save($download);
         });
